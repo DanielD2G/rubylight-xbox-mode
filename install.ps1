@@ -13,7 +13,7 @@
 & {
     # Updated together at each release (RELEASE.md). An empty hash means nothing was published.
     $Version = '0.1.0'
-    $Sha256 = ''
+    $Sha256 = 'f12c69b7d395f42ba492d10e7cf7baa15dd42826c62636be6a25bcb8365d421f'
 
     $Repository = 'DanielD2G/rubylight-xbox-mode'
     $ExeName = 'rubylight-xbox-mode.exe'
