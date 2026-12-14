@@ -1,0 +1,31 @@
+Rubylight Xbox Mode
+Copyright (C) 2026 DanielD2G
+
+This program is free software: you can redistribute it and/or modify it under the terms of
+the GNU General Public License as published by the Free Software Foundation, version 3 of the
+License. It is distributed WITHOUT ANY WARRANTY; see LICENSE for the full text.
+
+Origin
+
+The helper was written for ClueHost (https://github.com/DanielD2G/ClueHost), a GPL-3.0
+streaming host for Clue, in December 2026, and carried on in ClueLight
+(https://github.com/DanielD2G/ClueLight, GPL-3.0), a fork of Rubylight. This repository
+continues it as a standalone tool under the same licence.
+
+Rubylight
+
+The rules for finding and editing a stock Rubylight's app library (where its profile and
+sunshine.conf are, how sunshine.conf is decoded and read, how apps.json is written and reloaded,
+and how terminate-on-pause behaves) follow the source of Rubylight by RamazanKara
+(https://github.com/RamazanKara/Rubylight), licensed under GPL-3.0. Rubylight's comment and
+text-decoding rules for sunshine.conf are reimplemented in src/rubylight.rs.
+
+Dependencies
+
+serde_json (MIT OR Apache-2.0) and windows-sys (MIT OR Apache-2.0), with the crates they use,
+are linked into the executable.
+
+Trademarks
+
+Rubylight, Xbox and Windows are names of their owners. This project is not affiliated with,
+endorsed by or supported by Rubylight's author or by Microsoft.

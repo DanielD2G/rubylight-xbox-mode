@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  helper:
+    name: Helper (fmt, clippy, tests, release build)
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Install the pinned Rust toolchain
+        run: |
+          $m = Select-String -Path rust-toolchain.toml -Pattern '^channel\s*=\s*"([^"]+)"'
+          rustup toolchain install $m.Matches[0].Groups[1].Value --profile minimal --component clippy,rustfmt
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --locked
+
+      - name: Release build
+        run: |
+          cargo build --locked --release
+          $exe = 'target\release\rubylight-xbox-mode.exe'
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item $exe dist\
+          [IO.File]::WriteAllText("$PWD\dist\rubylight-xbox-mode.exe.sha256", "$hash  rubylight-xbox-mode.exe`n")
+          "SHA-256 of this build: ``$hash``" >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: rubylight-xbox-mode
+          path: dist/
+          retention-days: 14
+
+  install-script:
+    name: install.ps1 (parse and lint)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Plain ASCII, no BOM
+        shell: pwsh
+        run: |
+          $bytes = [IO.File]::ReadAllBytes('install.ps1')
+          $bad = @($bytes | Where-Object { $_ -gt 127 }).Count
+          if ($bad) { throw "install.ps1 has $bad non-ASCII bytes; irm | iex may misread them" }
+
+      - name: Parse in Windows PowerShell 5.1 and PowerShell 7
+        shell: pwsh
+        run: |
+          $check = '$e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path install.ps1), [ref]$null, [ref]$e); if ($e) { $e | ForEach-Object { Write-Host $_ }; exit 1 }; "parsed in $($PSVersionTable.PSVersion)"'
+          powershell.exe -NoProfile -Command $check
+          if ($LASTEXITCODE) { exit 1 }
+          pwsh -NoProfile -Command $check
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) {
+            "PSScriptAnalyzer is not on this runner; the parse check above stands." >> $env:GITHUB_STEP_SUMMARY
+            return
+          }
+          # Write-Host is the point of an install script run with `irm | iex`.
+          $found = Invoke-ScriptAnalyzer -Path install.ps1 -Severity Warning, Error -ExcludeRule PSAvoidUsingWriteHost
+          $found | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
+          if ($found) { exit 1 }
+
+      - name: Without a pinned release it stops and changes nothing
+        shell: pwsh
+        run: |
+          $text = Get-Content -Raw install.ps1
+          if ($text -notmatch "(?m)^\s*\`$Sha256 = '([0-9A-Fa-f]{64})?'\s*$") { throw 'the pinned hash line is missing' }
+          if (-not $Matches[1]) {
+            $out = powershell.exe -NoProfile -Command "Get-Content -Raw install.ps1 | Invoke-Expression" *>&1 | Out-String
+            Write-Host $out
+            if ($out -notmatch 'no release has been published yet') { throw 'unexpected output' }
+          }

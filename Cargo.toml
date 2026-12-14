@@ -1,0 +1,30 @@
+[package]
+name = "rubylight-xbox-mode"
+version = "0.1.0"
+edition = "2021"
+description = "Adds Windows Xbox mode as a launch entry to stock Rubylight and switches Windows into and out of it"
+license = "GPL-3.0-only"
+repository = "https://github.com/DanielD2G/rubylight-xbox-mode"
+publish = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[dependencies]
+serde_json = "1.0.154"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Storage_FileSystem",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Console",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_System_Registry",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
